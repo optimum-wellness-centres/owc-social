@@ -7,7 +7,7 @@ import { fail } from "./util.js";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { project: { type: "string" }, caption: { type: "string" }, "dry-run": { type: "boolean", default: false }, yes: { type: "boolean", default: false }, "no-feed": { type: "boolean", default: false } },
+  options: { project: { type: "string" }, caption: { type: "string" }, cover: { type: "string" }, "dry-run": { type: "boolean", default: false }, yes: { type: "boolean", default: false }, "no-feed": { type: "boolean", default: false } },
 });
 
 /** Publish a rendered creative: `pnpm content:publish --project first-reel` or `pnpm content:publish generated/<dir>/reel.mp4`. */
@@ -20,6 +20,8 @@ async function main() {
   await stat(video).catch(() => { throw new Error(`${video} not found. Render first: pnpm creative:render <project>`); });
   const caption = values.caption ?? (await readFile(join(dir, "caption.txt"), "utf8").catch(() => "")).trim();
   if (!caption) throw new Error(`No caption: add ${join(dir, "caption.txt")} or pass --caption.`);
-  await publishReelFlow({ source: video, caption, dryRun: values["dry-run"], yes: values.yes, shareToFeed: !values["no-feed"] });
+  const meta = JSON.parse(await readFile(join(dir, "metadata.json"), "utf8").catch(() => "{}")) as { coverSeconds?: number };
+  const coverS = values.cover !== undefined ? Number(values.cover) : meta.coverSeconds;
+  await publishReelFlow({ source: video, caption, thumbOffsetMs: coverS !== undefined ? Math.round(coverS * 1000) : undefined, dryRun: values["dry-run"], yes: values.yes, shareToFeed: !values["no-feed"] });
 }
 main().catch(fail);

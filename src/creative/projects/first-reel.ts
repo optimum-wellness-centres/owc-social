@@ -86,5 +86,6 @@ export async function buildFirstReel(): Promise<ProjectBuild> {
     npnsShown: [data.exampleNpn, ...products.map((p) => p.facts.npn!)],
     caption: CAPTION,
     posterSeconds: 19.2,
+    coverSeconds: 1.4,
   };
 }

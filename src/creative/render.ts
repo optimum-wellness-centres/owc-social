@@ -89,6 +89,7 @@ export async function renderCreative(build: ProjectBuild, opts: RenderOptions) {
     slug: build.slug,
     createdAt: new Date().toISOString(),
     topic: build.input.hook,
+    coverSeconds: build.coverSeconds,
     template: build.input.template,
     products: build.products.map(({ product, labelNpn }) => ({ id: product.id, handle: product.handle, title: product.title, vendor: product.vendor, npn: product.facts.npn, labelNpn, regulatoryStatus: product.facts.regulatoryStatus, imageUsed: product.images[0]?.url })),
     generatedAssets: opts.generatedAssets ?? [],

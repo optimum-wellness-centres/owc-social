@@ -8,6 +8,7 @@ export interface CreateReelOptions {
   videoUrl: string;
   caption: string;
   shareToFeed?: boolean;
+  thumbOffsetMs?: number;
 }
 
 export async function createReelContainer(client: InstagramClient, o: CreateReelOptions): Promise<string> {
@@ -16,6 +17,7 @@ export async function createReelContainer(client: InstagramClient, o: CreateReel
     video_url: o.videoUrl,
     caption: o.caption,
     share_to_feed: String(o.shareToFeed ?? true),
+    ...(o.thumbOffsetMs !== undefined ? { thumb_offset: String(Math.round(o.thumbOffsetMs)) } : {}),
   });
   return res.id;
 }

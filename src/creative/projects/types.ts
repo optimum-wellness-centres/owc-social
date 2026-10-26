@@ -11,4 +11,6 @@ export interface ProjectBuild {
   npnsShown: string[];
   caption: string;
   posterSeconds: number;
+  /** Cover frame for the Instagram grid/Reels tab (a moment with the hook headline fully visible). */
+  coverSeconds: number;
 }

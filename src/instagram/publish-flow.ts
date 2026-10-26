@@ -17,6 +17,8 @@ export interface PublishOptions {
   dryRun?: boolean;
   yes?: boolean;
   shareToFeed?: boolean;
+  /** Cover frame, in ms from the start (Instagram defaults to frame 0). */
+  thumbOffsetMs?: number;
 }
 
 /** The one place a Reel gets published. Used by `instagram:publish`, `instagram:publish-url` and `content:publish`. */
@@ -52,9 +54,13 @@ export async function publishReelFlow(o: PublishOptions) {
 
   const summary = `
 Account:       @${me.username} (${igId})
-Caption:       ${caption ? caption.split("\n")[0]!.slice(0, 100) + (caption.length > 100 ? "…" : "") + `  [${caption.length} chars]` : "(none)"}
 Video:         ${source}
-share_to_feed: ${shareToFeed}`;
+share_to_feed: ${shareToFeed}
+Cover frame:   ${o.thumbOffsetMs !== undefined ? `${(o.thumbOffsetMs / 1000).toFixed(1)}s` : "first frame (default)"}
+Caption [${caption.length} chars]:
+────────────────────────────────────────
+${caption || "(none)"}
+────────────────────────────────────────`;
   if (o.dryRun) {
     console.log(`\n✓ Dry run OK — nothing was posted.${summary}`);
     return null;
@@ -65,7 +71,7 @@ share_to_feed: ${shareToFeed}`;
   const videoUrl = isUrl ? source : (hosted = await cloudflareQuickTunnelHost.host(source)).url;
   try {
     // 3. Container + processing.
-    const containerId = await createReelContainer(client, { igId, videoUrl, caption, shareToFeed });
+    const containerId = await createReelContainer(client, { igId, videoUrl, caption, shareToFeed, thumbOffsetMs: o.thumbOffsetMs });
     console.log(`Container created: ${containerId}`);
     let lastStatus = "";
     await waitForContainer(client, containerId, {
