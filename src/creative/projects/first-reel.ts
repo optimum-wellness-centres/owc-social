@@ -13,7 +13,7 @@ import type { ProjectBuild } from "./types.js";
  * labelNpn is the number read off the label image; the compliance check must match it to Shopify.
  */
 /**
- * Grid: one ATP Lab 3-view packshot, two Metagenics (bottle, tub) and one HD/LIFT tub. Hero: Myoprime.
+ * Grid: one ATP Lab 3-view packshot, a Metagenics bottle, a Younited (Unytii) bottle and one HD/LIFT tub. Hero: Myoprime.
  * `box` is the NPN text on the label in source-image pixels (found by eye on the original files).
  * `labelNpn` is what the label image actually prints; validateClaims requires it to equal Shopify's NPN.
  * Metagenics images are white-background JPGs, cut out by fal's mask applied to the original pixels.
@@ -23,7 +23,7 @@ interface Shot { handle: string; image: number; cutout?: boolean; size?: number;
 const GRID: Shot[] = [
   { handle: "mind-mag-1", image: 1, box: { x: 432, y: 717, w: 86, h: 42 }, labelNpn: "80091599" },
   { handle: "zinc-a-g", image: 1, cutout: true, box: { x: 662, y: 1526, w: 210, h: 44 }, labelNpn: "80000498" },
-  { handle: "creatine-up", image: 1, cutout: true, box: { x: 570, y: 1575, w: 232, h: 75 }, labelNpn: "80090654" },
+  { handle: "nac-plus", image: 1, cutout: true, size: 1800, box: { x: 548, y: 1318, w: 204, h: 50 }, labelNpn: "80124055" },
   // LIFT/HD render: native transparent webp (converted to png), prints no NPN, so no ring.
   { handle: "pre-hd-black", image: 1, size: 1280 },
 ];
@@ -62,8 +62,8 @@ export async function buildFirstReel(): Promise<ProjectBuild> {
     const cached = await cacheProductImages(p);
     products.push(cached);
     const original = cached.images[s.image - 1]!.localPath!;
-    let src = s.cutout ? await cutoutPackshot(original, join("generated/product-cache", s.handle, `cutout-${s.image}.png`)) : original;
-    if (/\.webp$/i.test(src)) src = await webpToPng(src);
+    const input = /\.webp$/i.test(original) ? await webpToPng(original) : original;
+    const src = s.cutout ? await cutoutPackshot(input, join("generated/product-cache", s.handle, `cutout-${s.image}.png`)) : input;
     files.push({ from: src, to: `packshots/${s.handle}.png` });
     packs.push({ src: `packshots/${s.handle}.png`, srcSize: s.size ?? (s.cutout ? 2000 : 1000), npn: s.labelNpn ?? p.facts.npn!, box: s.box, bbox: await alphaBBox(src) });
   }
