@@ -1,0 +1,25 @@
+{
+  "name": "ommc-social",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "instagram:check": "tsx src/cli/check.ts",
+    "instagram:publish": "tsx src/cli/publish.ts",
+    "instagram:publish-url": "tsx src/cli/publish.ts --url",
+    "instagram:refresh-token": "tsx src/cli/refresh-token.ts",
+    "reel:normalize": "tsx src/cli/normalize.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
