@@ -16,8 +16,11 @@ export interface NpnData {
   /** Example number shown in the badge. Must be a real, verified NPN (validated before render). */
   exampleNpn: string;
   explainer: Array<{ title: string; body: string }>;
-  packshots: Array<{ src: string; srcSize: number; npn: string; box: { x: number; y: number; w: number; h: number } }>;
-  lookup: string;
+  packshots: Array<{ src: string; srcSize: number; npn: string; box: { x: number; y: number; w: number; h: number }; bbox: { x0: number; y0: number; x1: number; y1: number } }>;
+  /** Index into packshots of the product shown large after the grid. */
+  hero: number;
+  lookupTitle: string;
+  lookupBody: string;
   handle: string;
 }
 
@@ -119,38 +122,73 @@ const LookScene: React.FC<{ exampleNpn: string }> = ({ exampleNpn }) => {
   );
 };
 
+/** Phase 1: a 2x2 grid, every NPN called out at once. Phase 2: one product large, with the "public record" point. */
 const LabelScene: React.FC<{ d: NpnData }> = ({ d }) => {
   const frame = useCurrentFrame();
   const { fps, height } = useVideoConfig();
-  const size = 1100;
+  const sec = (s: number) => Math.round(s * fps);
   const compact = height < 1500;
-  const top = compact ? 250 : 380;
-  const swap = Math.round(1.75 * fps); // second packshot takes over here
+  const GRID_OUT = 3.5; // seconds into the scene when the grid starts fading
+  const HERO_IN = 3.9;
+  const gridOpacity = 1 - fade(frame, sec(GRID_OUT), 14);
+  const heroFrame = frame - sec(HERO_IN);
+
+  // Grid geometry (reel): 2 columns x 2 rows of 480x380 cells, bottoms aligned so each chip sits right under its bottle.
+  const cellW = 480, cellH = 380, chipH = 52;
+  const colX = [50, 550];
+  const rowTop = compact ? [250, 650] : [400, 880];
+
   return (
     <>
       <Safe justify="flex-start" style={{ bottom: "auto" }}>
         <Headline lines={["Check the label."]} size={120} />
       </Safe>
-      <div style={{ position: "absolute", left: 0, right: 0, top: top + 120, height: size * 0.7, background: `radial-gradient(ellipse 50% 50% at 50% 50%, #ffffff1c 0%, transparent 70%)`, opacity: fade(frame, 0, 24) }} />
-      {d.packshots.map((p, i) => {
-        const start = i === 0 ? 0 : swap;
-        const end = i === 0 ? swap + 6 : 9999;
-        if (frame < start || frame > end) return null;
-        const local = frame - start;
-        const o = (i === 0 ? fade(frame, 4, 14) * (frame > swap - 4 ? 1 - fade(frame, swap - 4, 10) : 1) : fade(frame, start, 12));
+
+      {frame < sec(GRID_OUT) + 16 && (
+        <AbsoluteFill style={{ opacity: gridOpacity }}>
+          {d.packshots.map((p, i) => {
+            const k = cellW / (p.bbox.x1 - p.bbox.x0);
+            const R = p.srcSize * k;
+            const cx = colX[i % 2]!, cy = rowTop[Math.floor(i / 2)]!;
+            const left = cx - p.bbox.x0 * k;
+            const top = cy + cellH - p.bbox.y1 * k;
+            const enter = 6 + i * 5;
+            return (
+              <React.Fragment key={i}>
+                <div style={{ position: "absolute", left, top, opacity: fade(frame, enter, 14) }}>
+                  <ProductPackshot src={p.src} width={R} frame={frame + i * 20} scale={scaleIn(frame, enter, 0.95, 26)} y={slide(frame, enter, 36, 26)} float={3}>
+                    <CalloutArrow box={p.box} srcSize={p.srcSize} renderSize={R} delay={sec(1.15) + i * 2} label="" showLabel={false} stroke={0.7} />
+                  </ProductPackshot>
+                </div>
+                <div style={{ position: "absolute", left: cx, width: cellW, top: cy + cellH + 6, display: "flex", justifyContent: "center", opacity: fade(frame, sec(1.45) + i * 2, 12), transform: `translateY(${slide(frame, sec(1.45) + i * 2, 14, 14)}px)` }}>
+                  <div style={{ fontFamily: theme.font.sans, fontWeight: 600, fontSize: 26, letterSpacing: "0.1em", color: "#fff", background: theme.color.accent, padding: "9px 20px", borderRadius: 999, whiteSpace: "nowrap", height: chipH - 14, boxSizing: "border-box", display: "flex", alignItems: "center" }}>NPN {p.npn}</div>
+                </div>
+              </React.Fragment>
+            );
+          })}
+        </AbsoluteFill>
+      )}
+
+      {heroFrame >= 0 && (() => {
+        const p = d.packshots[d.hero]!;
+        const size = 980;
+        const top = compact ? 200 : 330;
         return (
-          <div key={i} style={{ position: "absolute", left: (1080 - size) / 2, top }}>
-            <ProductPackshot src={p.src} width={size} frame={local} opacity={o} scale={scaleIn(local, 0, 0.94, 30)} y={slide(local, 0, 40, 30)}>
-              <CalloutArrow box={p.box} srcSize={p.srcSize} renderSize={size} delay={24} label={`NPN ${p.npn}`} leader={64} />
-            </ProductPackshot>
-          </div>
+          <AbsoluteFill style={{ opacity: fade(frame, sec(HERO_IN), 14) }}>
+            <div style={{ position: "absolute", left: (1080 - size) / 2, top }}>
+              <ProductPackshot src={p.src} width={size} frame={heroFrame} scale={scaleIn(heroFrame, 0, 0.93, 30)} y={slide(heroFrame, 0, 30, 30)}>
+                <CalloutArrow box={p.box} srcSize={p.srcSize} renderSize={size} delay={sec(0.6)} label={`NPN ${p.npn}`} leader={64} />
+              </ProductPackshot>
+            </div>
+            <div style={{ position: "absolute", left: theme.safe.left, right: theme.safe.right, bottom: compact ? 70 : theme.safe.bottom, opacity: fade(heroFrame, sec(1.3), 16), transform: `translateY(${slide(heroFrame, sec(1.3), 30)}px)` }}>
+              <div style={{ borderTop: `2px solid ${theme.color.accent}`, paddingTop: 26 }}>
+                <div style={{ fontFamily: theme.font.serif, fontSize: 58, lineHeight: 1.08, color: theme.color.paper, textWrap: "balance" as never }}>{d.lookupTitle}</div>
+                <Subheadline size={34} color={theme.color.muted} style={{ marginTop: 14, textWrap: "balance" as never }}>{d.lookupBody}</Subheadline>
+              </div>
+            </div>
+          </AbsoluteFill>
         );
-      })}
-      <div style={{ position: "absolute", left: theme.safe.left, right: theme.safe.right, bottom: compact ? 90 : theme.safe.bottom, opacity: fade(frame, Math.round(2.2 * fps)), transform: `translateY(${slide(frame, Math.round(2.2 * fps), 30)}px)` }}>
-        <div style={{ borderTop: `2px solid ${theme.color.accent}`, paddingTop: 26 }}>
-          <Subheadline size={38} color={theme.color.paper}>{d.lookup}</Subheadline>
-        </div>
-      </div>
+      })()}
     </>
   );
 };

@@ -36,11 +36,14 @@ function cues(): Cue[] {
   const ex = T.explain[0];
   c.push(whoosh(ex, 0.6, 0.14));
   for (let i = 0; i < 3; i++) c.push(pop(ex + (14 + 18 * i) / 30 + 0.03, 500 + i * 70, 0.26));
-  // Check the label: sweep in, ring draws, chip chime; second packshot swaps at +1.75s
+  // Check the label: grid cells land, all four rings draw together, one chime; then the hero swap
   const lb = T.label[0];
-  c.push(whoosh(lb, 0.7, 0.18), pop(lb + 24 / 30, 700, 0.2), ...chime(lb + 38 / 30, 1318.5, 1.3, 0.14));
-  c.push(whoosh(lb + 1.72, 0.55, 0.15), pop(lb + 1.75 + 24 / 30, 700, 0.2), ...chime(lb + 1.75 + 38 / 30, 1568, 1.3, 0.14));
-  c.push(pop(lb + 2.2, 480, 0.2));
+  c.push(whoosh(lb, 0.7, 0.18));
+  for (let i = 0; i < 4; i++) c.push(pop(lb + (6 + 5 * i + 8) / 30, 480 + i * 40, 0.16));
+  for (let i = 0; i < 4; i++) c.push(tick(lb + 1.2 + i * 0.067, 900 + i * 90, 0.22));
+  c.push(...chime(lb + 1.55, 1318.5, 1.4, 0.15));
+  c.push(whoosh(lb + 3.45, 0.6, 0.16), thump(lb + 3.9, 0.3));
+  c.push(pop(lb + 3.9 + 0.6, 700, 0.2), ...chime(lb + 3.9 + 1.0, 1568, 1.4, 0.14), pop(lb + 3.9 + 1.3, 480, 0.2));
   // Sign-off: soft low hit and a long chime
   const out = T.outro[0];
   c.push(thump(out + 0.05, 0.4), whoosh(out, 0.9, 0.14), ...chime(out + 0.55, 1174.7, 2.2, 0.17));
