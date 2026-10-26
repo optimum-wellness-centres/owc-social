@@ -35,11 +35,12 @@ export const counter = (frame: number, start: number, dur: number, to: number) =
 export const typeReveal = (text: string, frame: number, start: number, charsPerFrame = 0.9) => text.slice(0, Math.max(0, Math.floor((frame - start) * charsPerFrame)));
 
 /** Text/content rising out of an overflow-hidden line mask. */
-export const MaskReveal: React.FC<{ delay?: number; dur?: number; children: React.ReactNode; style?: React.CSSProperties }> = ({ delay = 0, dur = 26, children, style }) => {
+/** `pad` (px) is extra room below the line so descenders (g, y, p) are never clipped by the mask. */
+export const MaskReveal: React.FC<{ delay?: number; dur?: number; pad?: number; children: React.ReactNode; style?: React.CSSProperties }> = ({ delay = 0, dur = 26, pad = 40, children, style }) => {
   const frame = useCurrentFrame();
   const y = interpolate(frame, [delay, delay + dur], [105, 0], { ...clamp, easing: easeOut });
   return (
-    <div style={{ overflow: "hidden", paddingBottom: "0.22em", marginBottom: "-0.22em", ...style }}>
+    <div style={{ overflow: "hidden", paddingBottom: pad, marginBottom: -pad, ...style }}>
       <div style={{ transform: `translateY(${y}%)` }}>{children}</div>
     </div>
   );
