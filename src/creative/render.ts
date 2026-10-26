@@ -4,6 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { bundle } from "@remotion/bundler";
 import { renderMedia, renderStill, selectComposition } from "@remotion/renderer";
+import { recordMismatches } from "../compliance/mismatch-log.js";
 import { validateClaims } from "../compliance/validate-claims.js";
 import { validateVideo } from "../media/validate-video.js";
 import { projectDirFor } from "./project-dir.js";
@@ -26,6 +27,8 @@ export interface RenderOptions {
 
 export async function renderCreative(build: ProjectBuild, opts: RenderOptions) {
   const check = validateClaims({ texts: build.texts, products: build.products, npnsShown: build.npnsShown });
+  const logged = await recordMismatches(check.mismatches);
+  if (logged.length) console.log(`  ⚠  Logged ${logged.length} label/Shopify NPN mismatch(es) to compliance/label-mismatches.md`);
   if (!check.ok) throw new Error(`Claim validation failed:\n  - ${check.errors.join("\n  - ")}`);
   for (const w of check.warnings) console.log(`  ⚠  ${w}`);
 

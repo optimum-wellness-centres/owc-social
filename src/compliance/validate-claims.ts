@@ -15,6 +15,8 @@ export interface ClaimCheckResult {
   warnings: string[];
   /** Everything we are asserting, for metadata.json. */
   claimsUsed: string[];
+  /** Label-vs-Shopify NPN disagreements (also logged to compliance/label-mismatches.md by the renderer). */
+  mismatches: Array<{ handle: string; title: string; labelNpn: string; shopifyNpn: string; imageUrl?: string }>;
 }
 
 // Placeholder for the future Health Canada claims engine. Today: block the obvious disease/therapeutic language and
@@ -27,6 +29,7 @@ const NUMERIC_EFFECT = /\b\d+\s?%\s+(more|less|better|faster)\b/i;
 export function validateClaims(input: ClaimCheckInput): ClaimCheckResult {
   const errors: string[] = [];
   const warnings: string[] = [];
+  const mismatches: ClaimCheckResult["mismatches"] = [];
 
   for (const t of input.texts) {
     const m = THERAPEUTIC.exec(t.replace(NEGATED_ABSOLUTE, ""));
@@ -43,9 +46,10 @@ export function validateClaims(input: ClaimCheckInput): ClaimCheckResult {
     if (!product.facts.npn) errors.push(`${product.title}: no valid NPN on record.`);
     else if (!/^Verified/.test(product.facts.regulatoryStatus ?? "")) warnings.push(`${product.title}: regulatory status is "${product.facts.regulatoryStatus ?? "unknown"}", not verified.`);
     if (labelNpn && product.facts.npn && labelNpn !== product.facts.npn) {
-      errors.push(`${product.title}: NPN printed on the label image (${labelNpn}) differs from Shopify (${product.facts.npn}). Resolve before showing this packshot.`);
+      errors.push(`${product.title}: NPN printed on the label image (${labelNpn}) differs from Shopify (${product.facts.npn}). Resolve before showing this packshot. Logged in compliance/label-mismatches.md.`);
+      mismatches.push({ handle: product.handle, title: product.title, labelNpn, shopifyNpn: product.facts.npn, imageUrl: product.images[0]?.url });
     }
   }
 
-  return { ok: errors.length === 0, errors, warnings, claimsUsed: input.texts };
+  return { ok: errors.length === 0, errors, warnings, claimsUsed: input.texts, mismatches };
 }

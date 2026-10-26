@@ -17,8 +17,8 @@ export interface NpnData {
   exampleNpn: string;
   explainer: Array<{ title: string; body: string }>;
   packshots: Array<{ src: string; srcSize: number; npn: string; box: { x: number; y: number; w: number; h: number }; bbox: { x0: number; y0: number; x1: number; y1: number } }>;
-  /** Index into packshots of the product shown large after the grid. */
-  hero: number;
+  /** The product shown large after the grid. */
+  hero: { src: string; srcSize: number; npn: string; box: { x: number; y: number; w: number; h: number }; bbox: { x0: number; y0: number; x1: number; y1: number } };
   lookupTitle: string;
   lookupBody: string;
   handle: string;
@@ -135,9 +135,9 @@ const LabelScene: React.FC<{ d: NpnData }> = ({ d }) => {
   const heroFrame = frame - sec(HERO_IN);
 
   // Grid geometry (reel): 2 columns x 2 rows of 480x380 cells, bottoms aligned so each chip sits right under its bottle.
-  const cellW = 480, cellH = 380, chipH = 52;
+  const cellW = 480, cellH = 440, chipH = 52;
   const colX = [50, 550];
-  const rowTop = compact ? [250, 650] : [400, 880];
+  const rowTop = compact ? [250, 700] : [380, 900];
 
   return (
     <>
@@ -148,16 +148,17 @@ const LabelScene: React.FC<{ d: NpnData }> = ({ d }) => {
       {frame < sec(GRID_OUT) + 16 && (
         <AbsoluteFill style={{ opacity: gridOpacity }}>
           {d.packshots.map((p, i) => {
-            const k = cellW / (p.bbox.x1 - p.bbox.x0);
+            const k = Math.min(cellW / (p.bbox.x1 - p.bbox.x0), cellH / (p.bbox.y1 - p.bbox.y0));
+            const visW = (p.bbox.x1 - p.bbox.x0) * k;
             const R = p.srcSize * k;
             const cx = colX[i % 2]!, cy = rowTop[Math.floor(i / 2)]!;
-            const left = cx - p.bbox.x0 * k;
+            const left = cx + (cellW - visW) / 2 - p.bbox.x0 * k;
             const top = cy + cellH - p.bbox.y1 * k;
             const enter = 6 + i * 5;
             return (
               <React.Fragment key={i}>
                 <div style={{ position: "absolute", left, top, opacity: fade(frame, enter, 14) }}>
-                  <ProductPackshot src={p.src} width={R} frame={frame + i * 20} scale={scaleIn(frame, enter, 0.95, 26)} y={slide(frame, enter, 36, 26)} float={3}>
+                  <ProductPackshot src={p.src} width={R} bbox={p.bbox} srcSize={p.srcSize} frame={frame + i * 20} scale={scaleIn(frame, enter, 0.95, 26)} y={slide(frame, enter, 36, 26)} float={3}>
                     <CalloutArrow box={p.box} srcSize={p.srcSize} renderSize={R} delay={sec(1.15) + i * 2} label="" showLabel={false} stroke={0.7} />
                   </ProductPackshot>
                 </div>
@@ -171,13 +172,13 @@ const LabelScene: React.FC<{ d: NpnData }> = ({ d }) => {
       )}
 
       {heroFrame >= 0 && (() => {
-        const p = d.packshots[d.hero]!;
+        const p = d.hero;
         const size = 980;
         const top = compact ? 200 : 330;
         return (
           <AbsoluteFill style={{ opacity: fade(frame, sec(HERO_IN), 14) }}>
             <div style={{ position: "absolute", left: (1080 - size) / 2, top }}>
-              <ProductPackshot src={p.src} width={size} frame={heroFrame} scale={scaleIn(heroFrame, 0, 0.93, 30)} y={slide(heroFrame, 0, 30, 30)}>
+              <ProductPackshot src={p.src} width={size} bbox={p.bbox} srcSize={p.srcSize} frame={heroFrame} scale={scaleIn(heroFrame, 0, 0.93, 30)} y={slide(heroFrame, 0, 30, 30)}>
                 <CalloutArrow box={p.box} srcSize={p.srcSize} renderSize={size} delay={sec(0.6)} label={`NPN ${p.npn}`} leader={64} />
               </ProductPackshot>
             </div>

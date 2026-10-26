@@ -1,3 +1,5 @@
+import { join } from "node:path";
+import { alphaBBox, cutoutPackshot } from "../../media/cutout.js";
 import { cacheProductImages, getProductByHandle } from "../../shopify/products.js";
 import type { Product } from "../../shopify/types.js";
 import type { CreativeInput } from "../types.js";
@@ -10,13 +12,21 @@ import type { ProjectBuild } from "./types.js";
  * Packshot label coordinates (x/y/w/h, in the 1000px source) were located by eye on the original files.
  * labelNpn is the number read off the label image; the compliance check must match it to Shopify.
  */
-const SHOTS = [
-  { handle: "mind-mag-1", image: 1, box: { x: 432, y: 717, w: 86, h: 42 }, labelNpn: "80091599", bbox: { x0: 58, y0: 167, x1: 941, y1: 853 } },
-  { handle: "prebiofib-1", image: 1, box: { x: 404, y: 699, w: 66, h: 36 }, labelNpn: "80081236", bbox: { x0: 50, y0: 214, x1: 950, y1: 788 } },
-  { handle: "estro-control", image: 1, box: { x: 432, y: 726, w: 86, h: 44 }, labelNpn: "80078852", bbox: { x0: 50, y0: 165, x1: 949, y1: 865 } },
-  { handle: "myoprime", image: 1, box: { x: 440, y: 650, w: 78, h: 40 }, labelNpn: "80079423", bbox: { x0: 47, y0: 267, x1: 952, y1: 756 } },
+/**
+ * Grid: one ATP Lab 3-view packshot + three Metagenics bottles/tub. Hero: Myoprime.
+ * `box` is the NPN text on the label in source-image pixels (found by eye on the original files).
+ * `labelNpn` is what the label image actually prints; validateClaims requires it to equal Shopify's NPN.
+ * Metagenics images are white-background JPGs, cut out by fal's mask applied to the original pixels.
+ */
+interface Shot { handle: string; image: number; cutout?: boolean; box: { x: number; y: number; w: number; h: number }; labelNpn: string }
+const GRID: Shot[] = [
+  { handle: "mind-mag-1", image: 1, box: { x: 432, y: 717, w: 86, h: 42 }, labelNpn: "80091599" },
+  { handle: "zinc-a-g", image: 1, cutout: true, box: { x: 662, y: 1526, w: 210, h: 44 }, labelNpn: "80000498" },
+  { handle: "creatine-up", image: 1, cutout: true, box: { x: 570, y: 1575, w: 232, h: 75 }, labelNpn: "80090654" },
+  { handle: "sulforaclear", image: 1, cutout: true, box: { x: 672, y: 1558, w: 176, h: 46 }, labelNpn: "80135856" },
 ];
-const HERO = 3; // Myoprime
+const HERO: Shot = { handle: "myoprime", image: 1, box: { x: 440, y: 650, w: 78, h: 40 }, labelNpn: "80079423" };
+const ALL = [...GRID, HERO];
 
 const EXPLAINER = [
   { title: "Reviewed by Health Canada", body: "An NPN is an 8-digit number that indicates the product has been reviewed and assessed." },
@@ -42,28 +52,35 @@ export async function buildFirstReel(): Promise<ProjectBuild> {
   const audioPath = "generated/audio/npn-soundtrack.wav";
   await makeSoundtrack(audioPath);
   const products: Product[] = [];
-  for (const s of SHOTS) {
+  const files: Array<{ from: string; to: string }> = [];
+  const packs: NpnData["packshots"] = [];
+  for (const s of ALL) {
     const p = await getProductByHandle(s.handle);
     if (!p) throw new Error(`Shopify product "${s.handle}" not found.`);
-    products.push(await cacheProductImages(p));
+    const cached = await cacheProductImages(p);
+    products.push(cached);
+    const original = cached.images[s.image - 1]!.localPath!;
+    const src = s.cutout ? await cutoutPackshot(original, join("generated/product-cache", s.handle, `cutout-${s.image}.png`)) : original;
+    files.push({ from: src, to: `packshots/${s.handle}.png` });
+    packs.push({ src: `packshots/${s.handle}.png`, srcSize: s.cutout ? 2000 : 1000, npn: s.labelNpn, box: s.box, bbox: await alphaBBox(src) });
   }
   const data: NpnData = {
-    exampleNpn: SHOTS[0]!.labelNpn,
+    exampleNpn: GRID[0]!.labelNpn,
     explainer: EXPLAINER,
     lookupTitle: LOOKUP_TITLE,
     lookupBody: LOOKUP_BODY,
-    hero: HERO,
+    hero: packs[packs.length - 1]!,
     handle: "@optimum.mm.collective",
-    packshots: SHOTS.map((s, i) => ({ src: `packshots/${s.handle}.png`, srcSize: 1000, npn: s.labelNpn, box: s.box, bbox: s.bbox })),
+    packshots: packs.slice(0, GRID.length),
   };
   const input: CreativeInput = { template: "npn-education", hook: "Buying supplements in Canada?", format: "reel", durationSeconds: 24, audioPath, data: data as unknown as Record<string, unknown> };
   return {
     slug: "npn-reel",
     input,
-    products: products.map((product, i) => ({ product, labelNpn: SHOTS[i]!.labelNpn })),
-    files: SHOTS.map((s, i) => ({ from: products[i]!.images[s.image - 1]!.localPath!, to: `packshots/${s.handle}.png` })),
+    products: products.map((product, i) => ({ product, labelNpn: ALL[i]!.labelNpn })),
+    files,
     texts: ["Buying supplements in Canada?", "Look for these", "Eight digits.", "Printed right on the label.", ...EXPLAINER.flatMap((e) => [e.title, e.body]), "Check the label.", LOOKUP_TITLE, LOOKUP_BODY, CAPTION],
-    npnsShown: [data.exampleNpn, ...SHOTS.map((s) => s.labelNpn)],
+    npnsShown: [data.exampleNpn, ...ALL.map((s) => s.labelNpn)],
     caption: CAPTION,
     posterSeconds: 19.2,
   };
