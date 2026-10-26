@@ -10,6 +10,7 @@ import { ProductPackshot } from "../components/ProductPackshot";
 import { Headline, Kicker, Subheadline } from "../components/Type";
 import { fade, fadeOut, scaleIn, slide, stagger } from "../primitives/motion";
 import { theme } from "../theme";
+import { NPN_DURATION_SECONDS, NPN_TIMELINE } from "../../timeline";
 
 export interface NpnData {
   /** Example number shown in the badge. Must be a real, verified NPN (validated before render). */
@@ -20,9 +21,7 @@ export interface NpnData {
   handle: string;
 }
 
-/** Scene windows in seconds: [start, end). Neighbouring scenes overlap slightly for a soft hand-off. */
-export const NPN_TIMELINE = { hook: [0, 1.9], look: [1.7, 4.2], explain: [4.0, 8.0], label: [7.8, 11.6], outro: [11.4, 14.0] } as const;
-export const NPN_DURATION_SECONDS = 14;
+export { NPN_DURATION_SECONDS, NPN_TIMELINE };
 
 const Scene: React.FC<{ range: readonly [number, number]; children: React.ReactNode; exit?: boolean }> = ({ range, children, exit = true }) => {
   const { fps } = useVideoConfig();
@@ -78,7 +77,7 @@ export const NpnEducation: React.FC<CompositionProps> = ({ assets, data }) => {
           <Headline lines={["What an", "NPN means"]} size={110} step={6} />
           <div style={{ display: "flex", flexDirection: "column", gap: 24, marginTop: 56 }}>
             {d.explainer.map((e, i) => (
-              <FeatureCard key={i} index={`0${i + 1}`} title={e.title} body={e.body} frame={lf(T.explain[0]) + 0} delay={14 + stagger(i, 14)} />
+              <FeatureCard key={i} index={`0${i + 1}`} title={e.title} body={e.body} frame={lf(T.explain[0]) + 0} delay={14 + stagger(i, 18)} />
             ))}
           </div>
         </Safe>

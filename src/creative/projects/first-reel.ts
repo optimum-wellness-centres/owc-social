@@ -2,6 +2,7 @@ import { cacheProductImages, getProductByHandle } from "../../shopify/products.j
 import type { Product } from "../../shopify/types.js";
 import type { CreativeInput } from "../types.js";
 import type { NpnData } from "../remotion/compositions/NpnEducation.js";
+import { makeSoundtrack } from "../audio/soundtrack.js";
 import type { ProjectBuild } from "./types.js";
 
 /**
@@ -34,6 +35,8 @@ Save this for your next trip down the supplement aisle.
 #NPN #healthcanada #canadiansupplements`;
 
 export async function buildFirstReel(): Promise<ProjectBuild> {
+  const audioPath = "generated/audio/npn-soundtrack.wav";
+  await makeSoundtrack(audioPath);
   const products: Product[] = [];
   for (const s of SHOTS) {
     const p = await getProductByHandle(s.handle);
@@ -47,7 +50,7 @@ export async function buildFirstReel(): Promise<ProjectBuild> {
     handle: "@optimum.mm.collective",
     packshots: SHOTS.map((s, i) => ({ src: `packshots/${s.handle}.png`, srcSize: 1000, npn: s.labelNpn, box: s.box })),
   };
-  const input: CreativeInput = { template: "npn-education", hook: "Buying supplements in Canada?", format: "reel", durationSeconds: 14, data: data as unknown as Record<string, unknown> };
+  const input: CreativeInput = { template: "npn-education", hook: "Buying supplements in Canada?", format: "reel", durationSeconds: 16, audioPath, data: data as unknown as Record<string, unknown> };
   return {
     slug: "npn-reel",
     input,
@@ -56,6 +59,6 @@ export async function buildFirstReel(): Promise<ProjectBuild> {
     texts: ["Buying supplements in Canada?", "Look for these", "Eight digits.", "Printed right on the label.", ...EXPLAINER.flatMap((e) => [e.title, e.body]), "Check the label.", LOOKUP, CAPTION],
     npnsShown: [data.exampleNpn, ...SHOTS.map((s) => s.labelNpn)],
     caption: CAPTION,
-    posterSeconds: 10.9,
+    posterSeconds: 12.9,
   };
 }
