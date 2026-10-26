@@ -78,3 +78,10 @@ export async function alphaBBox(pngPath: string, threshold = 40): Promise<{ x0: 
   if (x1 < 0) throw new Error(`${pngPath} has no visible pixels.`);
   return { x0, y0, x1, y1 };
 }
+
+/** Chrome renders webp fine, but a .png in the public dir keeps everything uniform. Pixels (incl. alpha) are unchanged. */
+export async function webpToPng(webpPath: string): Promise<string> {
+  const out = webpPath.replace(/\.webp$/i, ".png");
+  if (!(await exists(out))) await run("ffmpeg", ["-y", "-loglevel", "error", "-i", webpPath, "-frames:v", "1", out]);
+  return out;
+}

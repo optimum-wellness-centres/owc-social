@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { alphaBBox, cutoutPackshot } from "../../media/cutout.js";
+import { alphaBBox, cutoutPackshot, webpToPng } from "../../media/cutout.js";
 import { cacheProductImages, getProductByHandle } from "../../shopify/products.js";
 import type { Product } from "../../shopify/types.js";
 import type { CreativeInput } from "../types.js";
@@ -13,17 +13,19 @@ import type { ProjectBuild } from "./types.js";
  * labelNpn is the number read off the label image; the compliance check must match it to Shopify.
  */
 /**
- * Grid: one ATP Lab 3-view packshot + three Metagenics bottles/tub. Hero: Myoprime.
+ * Grid: one ATP Lab 3-view packshot, two Metagenics (bottle, tub) and one HD/LIFT tub. Hero: Myoprime.
  * `box` is the NPN text on the label in source-image pixels (found by eye on the original files).
  * `labelNpn` is what the label image actually prints; validateClaims requires it to equal Shopify's NPN.
  * Metagenics images are white-background JPGs, cut out by fal's mask applied to the original pixels.
  */
-interface Shot { handle: string; image: number; cutout?: boolean; box: { x: number; y: number; w: number; h: number }; labelNpn: string }
+/** `box`/`labelNpn` are omitted when the render prints no NPN (no ring is drawn; the chip shows Shopify's NPN). */
+interface Shot { handle: string; image: number; cutout?: boolean; size?: number; box?: { x: number; y: number; w: number; h: number }; labelNpn?: string }
 const GRID: Shot[] = [
   { handle: "mind-mag-1", image: 1, box: { x: 432, y: 717, w: 86, h: 42 }, labelNpn: "80091599" },
   { handle: "zinc-a-g", image: 1, cutout: true, box: { x: 662, y: 1526, w: 210, h: 44 }, labelNpn: "80000498" },
   { handle: "creatine-up", image: 1, cutout: true, box: { x: 570, y: 1575, w: 232, h: 75 }, labelNpn: "80090654" },
-  { handle: "sulforaclear", image: 1, cutout: true, box: { x: 672, y: 1558, w: 176, h: 46 }, labelNpn: "80135856" },
+  // LIFT/HD render: native transparent webp (converted to png), prints no NPN, so no ring.
+  { handle: "pre-hd-black", image: 1, size: 1280 },
 ];
 const HERO: Shot = { handle: "myoprime", image: 1, box: { x: 440, y: 650, w: 78, h: 40 }, labelNpn: "80079423" };
 const ALL = [...GRID, HERO];
@@ -60,12 +62,13 @@ export async function buildFirstReel(): Promise<ProjectBuild> {
     const cached = await cacheProductImages(p);
     products.push(cached);
     const original = cached.images[s.image - 1]!.localPath!;
-    const src = s.cutout ? await cutoutPackshot(original, join("generated/product-cache", s.handle, `cutout-${s.image}.png`)) : original;
+    let src = s.cutout ? await cutoutPackshot(original, join("generated/product-cache", s.handle, `cutout-${s.image}.png`)) : original;
+    if (/\.webp$/i.test(src)) src = await webpToPng(src);
     files.push({ from: src, to: `packshots/${s.handle}.png` });
-    packs.push({ src: `packshots/${s.handle}.png`, srcSize: s.cutout ? 2000 : 1000, npn: s.labelNpn, box: s.box, bbox: await alphaBBox(src) });
+    packs.push({ src: `packshots/${s.handle}.png`, srcSize: s.size ?? (s.cutout ? 2000 : 1000), npn: s.labelNpn ?? p.facts.npn!, box: s.box, bbox: await alphaBBox(src) });
   }
   const data: NpnData = {
-    exampleNpn: GRID[0]!.labelNpn,
+    exampleNpn: GRID[0]!.labelNpn!,
     explainer: EXPLAINER,
     lookupTitle: LOOKUP_TITLE,
     lookupBody: LOOKUP_BODY,
@@ -80,7 +83,7 @@ export async function buildFirstReel(): Promise<ProjectBuild> {
     products: products.map((product, i) => ({ product, labelNpn: ALL[i]!.labelNpn })),
     files,
     texts: ["Buying supplements in Canada?", "Look for these", "Eight digits.", "Printed right on the label.", ...EXPLAINER.flatMap((e) => [e.title, e.body]), "Check the label.", LOOKUP_TITLE, LOOKUP_BODY, CAPTION],
-    npnsShown: [data.exampleNpn, ...ALL.map((s) => s.labelNpn)],
+    npnsShown: [data.exampleNpn, ...products.map((p) => p.facts.npn!)],
     caption: CAPTION,
     posterSeconds: 19.2,
   };

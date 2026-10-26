@@ -16,9 +16,9 @@ export interface NpnData {
   /** Example number shown in the badge. Must be a real, verified NPN (validated before render). */
   exampleNpn: string;
   explainer: Array<{ title: string; body: string }>;
-  packshots: Array<{ src: string; srcSize: number; npn: string; box: { x: number; y: number; w: number; h: number }; bbox: { x0: number; y0: number; x1: number; y1: number } }>;
+  packshots: Array<{ src: string; srcSize: number; npn: string; box?: { x: number; y: number; w: number; h: number }; bbox: { x0: number; y0: number; x1: number; y1: number } }>;
   /** The product shown large after the grid. */
-  hero: { src: string; srcSize: number; npn: string; box: { x: number; y: number; w: number; h: number }; bbox: { x0: number; y0: number; x1: number; y1: number } };
+  hero: { src: string; srcSize: number; npn: string; box?: { x: number; y: number; w: number; h: number }; bbox: { x0: number; y0: number; x1: number; y1: number } };
   lookupTitle: string;
   lookupBody: string;
   handle: string;
@@ -159,7 +159,7 @@ const LabelScene: React.FC<{ d: NpnData }> = ({ d }) => {
               <React.Fragment key={i}>
                 <div style={{ position: "absolute", left, top, opacity: fade(frame, enter, 14) }}>
                   <ProductPackshot src={p.src} width={R} bbox={p.bbox} srcSize={p.srcSize} frame={frame + i * 20} scale={scaleIn(frame, enter, 0.95, 26)} y={slide(frame, enter, 36, 26)} float={3}>
-                    <CalloutArrow box={p.box} srcSize={p.srcSize} renderSize={R} delay={sec(1.15) + i * 2} label="" showLabel={false} stroke={0.7} />
+                    {p.box && <CalloutArrow box={p.box} srcSize={p.srcSize} renderSize={R} delay={sec(1.15) + i * 2} label="" showLabel={false} stroke={0.7} />}
                   </ProductPackshot>
                 </div>
                 <div style={{ position: "absolute", left: cx, width: cellW, top: cy + cellH + 6, display: "flex", justifyContent: "center", opacity: fade(frame, sec(1.45) + i * 2, 12), transform: `translateY(${slide(frame, sec(1.45) + i * 2, 14, 14)}px)` }}>
@@ -179,7 +179,7 @@ const LabelScene: React.FC<{ d: NpnData }> = ({ d }) => {
           <AbsoluteFill style={{ opacity: fade(frame, sec(HERO_IN), 14) }}>
             <div style={{ position: "absolute", left: (1080 - size) / 2, top }}>
               <ProductPackshot src={p.src} width={size} bbox={p.bbox} srcSize={p.srcSize} frame={heroFrame} scale={scaleIn(heroFrame, 0, 0.93, 30)} y={slide(heroFrame, 0, 30, 30)}>
-                <CalloutArrow box={p.box} srcSize={p.srcSize} renderSize={size} delay={sec(0.6)} label={`NPN ${p.npn}`} leader={64} />
+                {p.box && <CalloutArrow box={p.box} srcSize={p.srcSize} renderSize={size} delay={sec(0.6)} label={`NPN ${p.npn}`} leader={64} />}
               </ProductPackshot>
             </div>
             <div style={{ position: "absolute", left: theme.safe.left, right: theme.safe.right, bottom: compact ? 70 : theme.safe.bottom, opacity: fade(heroFrame, sec(1.3), 16), transform: `translateY(${slide(heroFrame, sec(1.3), 30)}px)` }}>
