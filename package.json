@@ -12,13 +12,28 @@
     "instagram:publish-url": "tsx src/cli/publish.ts --url",
     "instagram:refresh-token": "tsx src/cli/refresh-token.ts",
     "reel:normalize": "tsx src/cli/normalize.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "product:get": "tsx src/cli/product.ts",
+    "creative:render": "tsx src/cli/creative-render.ts",
+    "creative:open": "tsx src/cli/creative-open.ts",
+    "ai:image": "tsx src/cli/ai-image.ts",
+    "content:publish": "tsx src/cli/content-publish.ts"
   },
   "dependencies": {
+    "@remotion/bundler": "^4.0.539",
+    "@remotion/cli": "^4.0.539",
+    "@remotion/google-fonts": "^4.0.539",
+    "@remotion/renderer": "^4.0.539",
+    "@remotion/transitions": "^4.0.539",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.539",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }

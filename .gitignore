@@ -7,6 +7,7 @@ assets/*
 dist/
 *.log
 .DS_Store
+generated/
 
 # Local inputs and runtime data
 .env
