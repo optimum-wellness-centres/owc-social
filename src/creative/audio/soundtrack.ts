@@ -31,7 +31,7 @@ function cues(): Cue[] {
   const look = T.look[0];
   c.push(pop(look + 0.28, 520));
   for (let i = 0; i < 8; i++) c.push(tick(look + 0.65 + i * 0.1, 1500 + i * 110));
-  c.push(whoosh(look + 1.3, 0.6, 0.16), pop(look + 1.45, 440, 0.22));
+  c.push(whoosh(look + 1.1, 0.6, 0.16), pop(look + 1.28, 440, 0.22), pop(look + 1.6, 380, 0.16));
   // What it means: headline sweep, then one soft pop per card (matches 14 + 18i frame delays)
   const ex = T.explain[0];
   c.push(whoosh(ex, 0.6, 0.14));

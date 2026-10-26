@@ -50,7 +50,7 @@ export async function buildFirstReel(): Promise<ProjectBuild> {
     handle: "@optimum.mm.collective",
     packshots: SHOTS.map((s, i) => ({ src: `packshots/${s.handle}.png`, srcSize: 1000, npn: s.labelNpn, box: s.box })),
   };
-  const input: CreativeInput = { template: "npn-education", hook: "Buying supplements in Canada?", format: "reel", durationSeconds: 16, audioPath, data: data as unknown as Record<string, unknown> };
+  const input: CreativeInput = { template: "npn-education", hook: "Buying supplements in Canada?", format: "reel", durationSeconds: 19, audioPath, data: data as unknown as Record<string, unknown> };
   return {
     slug: "npn-reel",
     input,
@@ -59,6 +59,6 @@ export async function buildFirstReel(): Promise<ProjectBuild> {
     texts: ["Buying supplements in Canada?", "Look for these", "Eight digits.", "Printed right on the label.", ...EXPLAINER.flatMap((e) => [e.title, e.body]), "Check the label.", LOOKUP, CAPTION],
     npnsShown: [data.exampleNpn, ...SHOTS.map((s) => s.labelNpn)],
     caption: CAPTION,
-    posterSeconds: 12.9,
+    posterSeconds: 15.9,
   };
 }

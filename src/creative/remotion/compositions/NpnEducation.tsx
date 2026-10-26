@@ -112,8 +112,8 @@ const LookScene: React.FC<{ exampleNpn: string }> = ({ exampleNpn }) => {
       <Kicker style={{ marginBottom: 40, opacity: fade(frame, 0) }}>Look for these</Kicker>
       <NPNBadge digits={exampleNpn} delay={4} tile={96} />
       <div style={{ marginTop: 72 }}>
-        <Headline lines={["Eight digits."]} size={190} delay={40} />
-        <Subheadline style={{ marginTop: 26, opacity: fade(frame, 56), transform: `translateY(${slide(frame, 56, 24)}px)` }}>Printed right on the label.</Subheadline>
+        <Headline lines={["Eight digits."]} size={190} delay={34} />
+        <Subheadline style={{ marginTop: 26, opacity: fade(frame, 48), transform: `translateY(${slide(frame, 48, 24)}px)` }}>Printed right on the label.</Subheadline>
       </div>
     </Safe>
   );
