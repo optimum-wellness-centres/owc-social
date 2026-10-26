@@ -8,7 +8,7 @@ import { theme } from "../theme";
 export const BrandOutro: React.FC<{ frame: number; logo?: string; handle: string }> = ({ frame, logo, handle }) => (
   <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
     {logo ? (
-      <Img src={staticFile(logo)} style={{ width: 520, opacity: fade(frame, 0, 18) }} />
+      <Img src={staticFile(logo)} style={{ width: 800, opacity: fade(frame, 0, 18), transform: `scale(${0.96 + 0.04 * fade(frame, 0, 30)})` }} />
     ) : (
       <>
         <MaskReveal><div style={{ fontFamily: theme.font.serif, fontSize: 150, letterSpacing: "0.14em", color: theme.color.paper, lineHeight: 1 }}>OPTIMUM</div></MaskReveal>

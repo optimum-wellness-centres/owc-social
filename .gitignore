@@ -8,6 +8,7 @@ dist/
 *.log
 .DS_Store
 generated/
+!assets/brand/
 
 # Local inputs and runtime data
 .env

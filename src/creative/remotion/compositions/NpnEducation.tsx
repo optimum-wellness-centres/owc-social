@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, Img, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import type { CompositionProps } from "../../types";
 import { BrandOutro } from "../components/BrandOutro";
 import { Grain, GradientBackground, GridBackground } from "../components/Backgrounds";
@@ -96,6 +96,7 @@ export const NpnEducation: React.FC<CompositionProps> = ({ assets, data }) => {
         <Safe><SignOff handle={d.handle} logo={assets.logo} /></Safe>
       </Scene>
 
+      {assets.logo ? <FooterLogo src={assets.logo} hideAt={Math.round(T.outro[0] * fps)} /> : null}
       <Grain />
       {assets.audio ? <Audio src={staticFile(assets.audio)} /> : null}
       <div style={{ display: "none" }}>{width}</div>
@@ -191,4 +192,13 @@ const LabelScene: React.FC<{ d: NpnData }> = ({ d }) => {
       })()}
     </>
   );
+};
+
+/** Quiet brand mark in the otherwise empty lower quarter. Sits above Instagram's caption/profile overlay and hands over to the sign-off. */
+const FooterLogo: React.FC<{ src: string; hideAt: number }> = ({ src, hideAt }) => {
+  const frame = useCurrentFrame();
+  const { height } = useVideoConfig();
+  const compact = height < 1500;
+  const opacity = 0.9 * fade(frame, 14, 20) * (1 - fade(frame, hideAt - 4, 12));
+  return <Img src={staticFile(src)} style={{ position: "absolute", left: "50%", bottom: compact ? 36 : 250, width: compact ? 300 : 380, transform: "translateX(-50%)", opacity }} />;
 };
