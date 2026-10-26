@@ -34,14 +34,17 @@ export const counter = (frame: number, start: number, dur: number, to: number) =
 /** Reveal the first N characters of `text`. */
 export const typeReveal = (text: string, frame: number, start: number, charsPerFrame = 0.9) => text.slice(0, Math.max(0, Math.floor((frame - start) * charsPerFrame)));
 
-/** Text/content rising out of an overflow-hidden line mask. */
-/** `pad` (px) is extra room below the line so descenders (g, y, p) are never clipped by the mask. */
+/**
+ * Text/content rising out of an overflow-hidden line mask. The content starts fully below the mask (100% of its own
+ * height plus the descender padding), so nothing flashes at frame 0, and eases in and out smoothly (no abrupt first step, no long crawl at the end).
+ * `pad` (px) is extra room below the line so descenders (g, y, p) are never clipped.
+ */
 export const MaskReveal: React.FC<{ delay?: number; dur?: number; pad?: number; children: React.ReactNode; style?: React.CSSProperties }> = ({ delay = 0, dur = 26, pad = 40, children, style }) => {
   const frame = useCurrentFrame();
-  const y = interpolate(frame, [delay, delay + dur], [105, 0], { ...clamp, easing: easeOut });
+  const t = interpolate(frame, [delay, delay + dur], [1, 0], { ...clamp, easing: Easing.bezier(0.4, 0, 0.2, 1) });
   return (
     <div style={{ overflow: "hidden", paddingBottom: pad, marginBottom: -pad, ...style }}>
-      <div style={{ transform: `translateY(${y}%)` }}>{children}</div>
+      <div style={{ transform: `translateY(calc(${t * 100}% + ${t * pad}px))`, willChange: "transform" }}>{children}</div>
     </div>
   );
 };
