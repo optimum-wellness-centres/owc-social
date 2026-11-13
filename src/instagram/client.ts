@@ -1,4 +1,4 @@
-import { debugEnabled, type Config } from "../config.js";
+import { debugEnabled, type Account } from "../config.js";
 import type { MetaErrorBody } from "./types.js";
 
 export class MetaApiError extends Error {
@@ -26,10 +26,11 @@ function redact(url: URL): string {
 }
 
 export class InstagramClient {
-  constructor(private cfg: Config) {}
+  constructor(readonly account: Account) {}
 
   get base() {
-    return `https://graph.instagram.com/${this.cfg.META_GRAPH_API_VERSION}`;
+    const host = this.account.api === "facebook" ? "graph.facebook.com" : "graph.instagram.com";
+    return `https://${host}/${this.account.version}`;
   }
 
   async get<T>(path: string, params: Record<string, string> = {}): Promise<T> {
@@ -42,7 +43,7 @@ export class InstagramClient {
 
   private async request<T>(method: "GET" | "POST", path: string, params: Record<string, string>): Promise<T> {
     const url = new URL(`${this.base}/${path.replace(/^\//, "")}`);
-    const all = { ...params, access_token: this.cfg.INSTAGRAM_ACCESS_TOKEN };
+    const all = { ...params, access_token: this.account.token };
     let init: RequestInit = { method };
     if (method === "GET") {
       for (const [k, v] of Object.entries(all)) url.searchParams.set(k, v);
@@ -55,7 +56,7 @@ export class InstagramClient {
     }
     const res = await fetch(url, init);
     const text = await res.text();
-    if (debugEnabled()) console.error(`[debug] <- ${res.status} ${text}`);
+    if (debugEnabled()) console.error(`[debug] <- ${res.status} ${scrubTokens(text)}`);
     let json: unknown;
     try {
       json = JSON.parse(text);
@@ -64,28 +65,41 @@ export class InstagramClient {
     }
     if (!res.ok || (json as Partial<MetaErrorBody>).error) {
       const body = json as MetaErrorBody;
-      throw new MetaApiError(explainError(body, res.status), res.status, body);
+      throw new MetaApiError(explainError(body, res.status, this.account), res.status, body);
     }
     return json as T;
   }
 }
 
+/** Mask anything that looks like a Meta access token (EAA… / IG… long strings). */
+export function scrubTokens(s: string): string {
+  return s.replace(/\b(EAA|IGAA|IG)[A-Za-z0-9]{20,}/g, (m) => `${m.slice(0, 4)}…(redacted)`);
+}
+
 /** Translate Meta's error payloads into actionable messages. Raw JSON only shown with DEBUG=1. */
-export function explainError(body: MetaErrorBody, httpStatus: number): string {
+export function explainError(body: MetaErrorBody, httpStatus: number, account?: Account): string {
   const e = body.error ?? { message: `HTTP ${httpStatus}` };
-  const raw = `${e.message}${e.error_user_msg ? ` — ${e.error_user_msg}` : ""} (code ${e.code ?? "?"}${e.error_subcode ? `/${e.error_subcode}` : ""})`;
+  // Meta sometimes echoes the token back (e.g. "Malformed access token EAA…"); never print it.
+  const raw = scrubTokens(`${e.message}${e.error_user_msg ? ` — ${e.error_user_msg}` : ""} (code ${e.code ?? "?"}${e.error_subcode ? `/${e.error_subcode}` : ""})`);
   const msg = (e.message ?? "").toLowerCase();
+  const fb = account?.api === "facebook";
+  const idVar = account?.igIdVar ?? "INSTAGRAM_ACCOUNT_ID";
+  const tokenVar = account?.name === "owc" ? "OWC_SYSTEM_USER_TOKEN" : "OMMC_SYSTEM_USER_TOKEN";
   let hint = "";
   if (e.code === 190 || msg.includes("access token")) {
-    hint = e.error_subcode === 463 || msg.includes("expired")
-      ? "Access token expired. Generate a new one in the App Dashboard (Instagram > API setup with Instagram business login > Generate token)."
-      : "Access token is invalid. Re-generate it in the App Dashboard and update INSTAGRAM_ACCESS_TOKEN.";
+    hint = fb
+      ? `System user token is invalid or revoked. Business Suite > Settings > Users > System users > claude-automation > Generate token, then update ${tokenVar} in .env (one line, no quotes).`
+      : e.error_subcode === 463 || msg.includes("expired")
+        ? "Access token expired. Generate a new one in the App Dashboard (Instagram > API setup with Instagram business login > Generate token)."
+        : "Access token is invalid. Re-generate it in the App Dashboard and update INSTAGRAM_ACCESS_TOKEN.";
   } else if (e.code === 10 || e.code === 200 || msg.includes("permission")) {
-    hint = "Missing permission. The token needs instagram_business_basic and instagram_business_content_publish — re-generate it after enabling both for the app.";
+    hint = fb
+      ? "Missing permission or asset access. The system user needs the Instagram account assigned, and a token with instagram_basic + instagram_content_publish."
+      : "Missing permission. The token needs instagram_business_basic and instagram_business_content_publish — re-generate it after enabling both for the app.";
   } else if (e.code === 4 || e.code === 17 || e.code === 32 || e.code === 613) {
     hint = "API rate limit hit. Wait and retry (publishing cap is 100 API posts / 24h).";
   } else if (e.code === 100 && (msg.includes("object with id") || msg.includes("does not exist") || msg.includes("cannot be loaded"))) {
-    hint = "INSTAGRAM_ACCOUNT_ID is wrong or not accessible by this token. Use the `user_id` printed by `pnpm instagram:check`.";
+    hint = `${idVar} is wrong or not accessible by this token. Use the ID printed by \`pnpm instagram:check${fb ? " --account owc" : ""}\`.`;
   } else if (e.code === 100 && msg.includes("professional")) {
     hint = "The Instagram account is a personal account. Switch it to Business or Creator in Instagram: Settings > Account type and tools.";
   } else if (e.code === 2207026 || e.error_subcode === 2207026) {
@@ -95,8 +109,10 @@ export function explainError(body: MetaErrorBody, httpStatus: number): string {
   } else if (e.error_subcode === 2207001 || e.code === 2) {
     hint = "Transient Meta-side error. Retry in a minute.";
   } else if (e.code === 803 || msg.includes("unsupported get request") || msg.includes("unknown path")) {
-    hint = "Endpoint/version problem. Check META_GRAPH_API_VERSION, and that this app uses Instagram business login (graph.instagram.com).";
-  } else if (msg.includes("page")) {
+    hint = fb
+      ? "Endpoint/version problem, or the system user can't see this object. Check META_GRAPH_API_VERSION and the system user's assigned assets."
+      : "Endpoint/version problem. Check META_GRAPH_API_VERSION, and that this app uses Instagram business login (graph.instagram.com).";
+  } else if (!fb && msg.includes("page")) {
     hint = "Meta mentions a Page. Instagram Login should not need one — confirm the token came from 'API setup with Instagram business login', not the Facebook Login flow.";
   }
   return hint ? `${hint}\n  Meta said: ${raw}` : `Meta API error: ${raw}`;

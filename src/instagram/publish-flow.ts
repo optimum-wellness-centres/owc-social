@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { confirm, printReport } from "../cli/util.js";
-import { loadConfig } from "../config.js";
+import { loadAccount, type AccountName } from "../config.js";
 import { checkRemoteUrl, cloudflareQuickTunnelHost, type HostedMedia } from "../media/host-media.js";
 import { validateVideo } from "../media/validate-video.js";
 import { getMe } from "./auth.js";
@@ -10,6 +10,8 @@ import { InstagramClient } from "./client.js";
 import { createReelContainer, getMedia, publishContainer, waitForContainer } from "./publish-reel.js";
 
 export interface PublishOptions {
+  /** Which Instagram account to post to (default "ommc"). */
+  account?: AccountName;
   /** Local .mp4/.mov path, or an https URL when `isUrl`. */
   source: string;
   isUrl?: boolean;
@@ -30,11 +32,11 @@ export async function publishReelFlow(o: PublishOptions) {
   if (hashtags > 30) throw new Error(`Caption has ${hashtags} hashtags; limit is 30.`);
   const shareToFeed = o.shareToFeed ?? true;
 
-  const cfg = loadConfig({ requireAccountId: true });
-  const client = new InstagramClient(cfg);
-  const igId = cfg.INSTAGRAM_ACCOUNT_ID!;
+  const acct = loadAccount(o.account ?? "ommc", { requireAccountId: true });
+  const client = new InstagramClient(acct);
+  const igId = acct.igId!;
   const me = await getMe(client);
-  if (me.user_id !== igId) throw new Error(`INSTAGRAM_ACCOUNT_ID (${igId}) does not match token's account (${me.user_id}).`);
+  if (me.user_id !== igId) throw new Error(`${acct.igIdVar} (${igId}) does not match token's account (${me.user_id}).`);
 
   // 1. Validate (download remote URLs to a temp file for inspection).
   let localPath = source;
@@ -53,7 +55,7 @@ export async function publishReelFlow(o: PublishOptions) {
   if (report.errors.length) throw new Error("Video does not meet Reel specs (see ✗ above). Fix with `pnpm reel:normalize`.");
 
   const summary = `
-Account:       @${me.username} (${igId})
+Account:       @${me.username} (${igId}) [--account ${acct.name}]
 Video:         ${source}
 share_to_feed: ${shareToFeed}
 Cover frame:   ${o.thumbOffsetMs !== undefined ? `${(o.thumbOffsetMs / 1000).toFixed(1)}s` : "first frame (default)"}
