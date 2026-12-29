@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Clinic video endings | Optimum Wellness Centres</title>
+  <style>
+    :root { color-scheme: light; --ink: #0b1441; --berry: #841344; --muted: #52607a; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: #f7f8fb; color: var(--ink);
+      font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    main {
+      display: grid; grid-template-columns: minmax(0, 415px) minmax(260px, 370px);
+      gap: clamp(32px, 9vw, 132px); align-items: center; justify-content: center;
+      min-height: 100vh; padding: 36px 5vw;
+    }
+    .name { color: var(--berry); font-size: 15px; font-weight: 650; }
+    h1 { font-size: clamp(30px, 3.35vw, 43px); letter-spacing: -.044em; margin: 7px 0 14px; line-height: 1.13; }
+    p { margin: 0 0 26px; color: var(--muted); max-width: 390px; text-wrap: pretty; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    .clinics { display: grid; gap: 8px; }
+    .clinics button {
+      display: flex; align-items: center; text-align: left; padding: 12px 16px;
+      background: white; border: 1px solid #dbe1ec; border-radius: 7px;
+    }
+    .clinics button::before {
+      content: ""; flex: 0 0 14px; height: 14px; border-radius: 50%;
+      border: 1px solid #a7b2c6; margin-right: 12px;
+    }
+    .clinics button[aria-pressed="true"]::before {
+      background: var(--berry); box-shadow: inset 0 0 0 3px white; border-color: var(--berry);
+    }
+    .clinics button:hover, .clinics button[aria-pressed="true"] { border-color: var(--berry); }
+    .clinics button[aria-pressed="true"] { background: #fffafd; }
+    .clinics span { font-weight: 600; }
+    .clinics small {
+      margin-left: auto; padding-left: 8px; color: var(--muted);
+      font-size: 14px; font-variant-numeric: tabular-nums;
+    }
+    .actions { display: flex; gap: 24px; align-items: center; margin-top: 24px; }
+    #replay { background: var(--ink); color: white; border: 0; border-radius: 6px; padding: 10px 25px; font-weight: 600; }
+    #replay:hover { background: #202e62; }
+    a { color: var(--berry); font-weight: 600; text-underline-offset: 4px; }
+    figure { text-align: center; margin: 0; }
+    video {
+      display: block; margin: auto; aspect-ratio: 9/16; width: min(100%, 37vh);
+      background: white; box-shadow: 0 12px 42px #0b14411a; border-radius: 8px;
+    }
+    figcaption { font-size: 14px; color: var(--muted); margin: 17px 0 0; }
+    @media (max-width: 740px) {
+      main { grid-template-columns: minmax(0, 430px); min-height: 0; padding: 25px 5vw; }
+      .clinics button { padding: 8px 12px; }
+      .clinics small { font-size: 13px; }
+      h1 { font-size: 32px; }
+      video { width: min(80%, 34vh); }
+      p { margin-bottom: 16px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <section>
+    <div class="name">Optimum Wellness Centres</div>
+    <h1>Clinic video endings</h1>
+    <p>Choose a location to preview the last four seconds of a reel. Download the matching clip and append it to your video.</p>
+    <div class="clinics" role="group" aria-label="Choose a video ending">
+      <button data-clinic="general" aria-pressed="true"><span>All locations</span><small>1-855-225-5692</small></button>
+      <button data-clinic="airdrie" aria-pressed="false"><span>Airdrie</span><small>403-948-4800</small></button>
+      <button data-clinic="bowness" aria-pressed="false"><span>Bowness</span><small>403-247-3787</small></button>
+      <button data-clinic="renfrew" aria-pressed="false"><span>Renfrew</span><small>403-276-8800</small></button>
+      <button data-clinic="victoria-park" aria-pressed="false"><span>Victoria Park</span><small>403-269-2225</small></button>
+    </div>
+    <div class="actions">
+      <button id="replay">Replay</button>
+      <a id="download" href="examples/general.mp4" download="OWC-general.mp4">Download MP4</a>
+    </div>
+  </section>
+  <figure>
+    <video src="examples/general.mp4" autoplay playsinline muted aria-label="All locations"></video>
+    <figcaption>1080 × 1920 &nbsp; · &nbsp; 30 fps &nbsp; · &nbsp; Silent</figcaption>
+  </figure>
+</main>
+<script>
+  const choices = document.querySelectorAll('[data-clinic]');
+  const video = document.querySelector('video');
+  const download = document.querySelector('#download');
+  async function replay() {
+    video.currentTime = 0;
+    try { await video.play(); }
+    catch (error) { if (error.name !== 'AbortError') video.controls = true; }
+  }
+  document.querySelector('#replay').addEventListener('click', replay);
+  for (const choice of choices) {
+    choice.addEventListener('click', () => {
+      for (const button of choices) button.setAttribute('aria-pressed', String(button === choice));
+      const id = choice.dataset.clinic;
+      download.href = 'examples/' + id + '.mp4';
+      download.download = 'OWC-' + id + '.mp4';
+      video.setAttribute('aria-label', choice.innerText);
+      video.src = download.href;
+      replay();
+    });
+  }
+</script>
+</body>
+</html>
